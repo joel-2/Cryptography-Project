@@ -1,0 +1,8 @@
+Python:             3.11.9
+pyca/cryptography:  50.0.2
+OpenSSL:            OpenSSL 4.0.3 29 Sep 2026
+Operating system:   Windows-10-10.0.26300-SP0
+Architecture:       AMD64
+Processor:          Intel64 Family 6 Model 170 Stepping 4, GenuineIntel
+Logical CPUs:       22
+perf_counter_ns():  QueryPerformanceCounter(), resolution 100 ns

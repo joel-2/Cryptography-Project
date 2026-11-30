@@ -1,0 +1,8 @@
+Python:             3.11.9
+pyca/cryptography:  50.0.2
+OpenSSL:            OpenSSL 4.0.3 29 Sep 2026
+Operating system:   Linux-6.8.0-1070-azure-x86_64-with-glibc2.39
+Architecture:       x86_64
+Processor:          x86_64
+Logical CPUs:       2
+perf_counter_ns():  clock_gettime(CLOCK_MONOTONIC), resolution 1 ns

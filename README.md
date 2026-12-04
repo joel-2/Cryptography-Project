@@ -1,20 +1,53 @@
 # CryptoBench
 
-Measures the running times of classical and post-quantum key establishment,
-digital signatures and authenticated encryption with Python's
-`pyca/cryptography` package (version 50 or later).
+A benchmark of classical and post-quantum cryptographic algorithms using
+Python's `pyca/cryptography` package. It measures the running time of key
+establishment, digital signatures and authenticated encryption, and reports
+the median and interquartile range (IQR) of each operation.
+
+## Algorithms
+
+| Process | Algorithms | Operations |
+|---|---|---|
+| Key establishment | RSA-OAEP-3072, RSA-OAEP-7680, ECDH-P-256, ECDH-P-384, ECDH-P-521, X25519, ML-KEM-768, ML-KEM-1024 | keygen, encapsulate, decapsulate |
+| Digital signatures | RSA-PSS-3072, RSA-PSS-7680, ECDSA-P-256, ECDSA-P-384, ECDSA-P-521, Ed25519, ML-DSA-44, ML-DSA-65, ML-DSA-87 | keygen, sign, verify |
+| Authenticated encryption | AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305, AES-256-GCM-SIV | encrypt, decrypt (64 B, 1 KiB, 16 KiB and 1 MiB messages) |
 
 ## Repository layout
 
-| File | What it is |
+| Path | Contents |
 |---|---|
-| `my_project.py` | The whole project. Measures everything in one run, writes `raw.csv` to the folder named on its command line, then makes the report's tables and plots from it. |
-| `results/run-1/` | The run on my usual machine: `raw.csv`, `environment.txt`, `tables.md`, `summary.csv` and the plots. |
-| `results/run-2/` | The same for the run in the second environment. |
-| `requirements.txt` | The exact `pyca/cryptography` version, so both environments match. |
-| `requirements-analysis.txt` | `matplotlib`, used only to draw the plots after the measuring is finished. |
+| `my_project.py` | The benchmark. Produces all of the data in one run, then builds the tables and plots from it. |
+| `compare_runs.py` | Compares the two runs: median times side by side, with the ratio run 2 / run 1. |
+| `requirements.txt` | The pinned `pyca/cryptography` version used for both runs. |
+| `requirements-analysis.txt` | `matplotlib`, used only for the plots after measuring has finished. |
+| `results/run-1/` | Run 1, on the usual machine. |
+| `results/run-2/` | Run 2, in the second environment. |
+| `results/comparison.md` | Output of `compare_runs.py`. |
 
-## Set-up (as in Practical 2)
+Each run folder contains:
+
+| File | Contents |
+|---|---|
+| `raw.csv` | Every timed run, warm-ups included |
+| `environment.txt` | Python, `pyca/cryptography` and OpenSSL versions, and the timer resolution |
+| `tables.md`, `summary.csv` | Median and IQR of every measurement, in milliseconds |
+| `kem.png`, `signature.png`, `aead.png` | Plots of the median times |
+| `hardware.txt` (run 1); `lscpu.txt`, `memory.txt`, `os.txt` (run 2) | Hardware and operating-system details |
+
+## Environments
+
+| | Run 1 | Run 2 |
+|---|---|---|
+| Machine | ASUS Zenbook 14 (UX3405MA) laptop | GitHub Codespaces virtual machine (Microsoft hypervisor) |
+| CPU | Intel Core Ultra 7 155H (x86-64), 16 cores, 22 threads | Intel Xeon Platinum 8573C (x86-64), 2 vCPUs |
+| Memory | 16 GB | 7.8 GiB |
+| Operating system | Windows 11 Home (10.0.26300) | Ubuntu 24.04.5 LTS |
+| Python | 3.11.9 | 3.11.9 |
+| `pyca/cryptography` | 50.0.2 | 50.0.2 |
+| OpenSSL | 4.0.3 | 4.0.3 |
+
+## Set-up
 
 Windows:
 
@@ -34,38 +67,38 @@ pip install --upgrade pip
 pip install -r requirements.txt -r requirements-analysis.txt
 ```
 
-Use the same Python version in both environments (`python --version`).
+## Usage
 
-## Running it
-
-Close other programs, keep a laptop on mains power (unless that is the point of
-the second environment), and run:
+Close other programs before running. The commands used for the two runs were:
 
 ```
-python my_project.py results/run-1 "Usual machine"
+python my_project.py results/run-1 "My Machine"
+python my_project.py results/run-2 "Codespaces Run"
 ```
 
-In the second environment, run the same script, unchanged:
+The first argument is the output folder; the optional second argument is a
+label for the table and plot titles. A run takes several minutes, most of it
+RSA-7680 key generation.
+
+The script never measures over an existing `raw.csv`. If the folder already
+contains one, it rebuilds the tables and plots from it without measuring
+again. If `matplotlib` is not installed, the plots are skipped.
+
+To compare the two runs once both are complete:
 
 ```
-python my_project.py results/run-2 "Second environment"
+python compare_runs.py
 ```
 
-The label at the end is optional; it goes in the titles of the tables and
-plots. Each run takes several minutes, most of it RSA-7680 key generation, and
-prints the median and IQR of every measurement as it goes.
+## Method
 
-When the measuring is finished, it writes:
-
-- `raw.csv`: every timed run, warm-ups included
-- `environment.txt`: the Python, `pyca/cryptography` and OpenSSL versions
-- `tables.md` and `summary.csv`: the tables for the report
-- `kem.png`, `signature.png` and `aead.png`: the plots for the report
-
-It never measures over an existing `raw.csv`. If the folder already has one,
-it just makes the tables and plots from it again. If `matplotlib` is not
-installed, the plots are skipped; install it and run the same command again.
-
-The statistics follow the brief: run 0 (the warm-up) is left out, the median is
-`statistics.median`, and the IQR is Q3 - Q1 from `statistics.quantiles(n=4)`.
-Times are given in milliseconds to three significant figures.
+- Each operation is run 101 times in a single thread (21 times for RSA key
+  generation), and each run is timed on its own with `time.perf_counter_ns()`.
+- Run 0 is a warm-up: it is recorded in `raw.csv` but left out of the
+  statistics.
+- Keys, messages and inputs such as the ciphertext to decrypt are prepared
+  outside the timing. Everything an operation does is timed, except the
+  authenticated-encryption nonce, which is generated before the clock starts.
+- The median comes from `statistics.median` and the IQR from
+  `statistics.quantiles(n=4)` (Q3 - Q1). Times are reported in milliseconds to
+  three significant figures.
